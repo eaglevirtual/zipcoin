@@ -102,10 +102,18 @@ export class Postman {
   }
 
   private async checkSanctionsApi(depositor: string): Promise<boolean> {
+    const base = new URL(this.cfg.sanctionsApiUrl!);
+    if (base.protocol !== 'https:' || base.username || base.password) {
+      throw new Error('SANCTIONS_API_URL must use an https:// origin without credentials');
+    }
+    const basePath = base.pathname.replace(/\/+$/, '');
+    const endpoint = new URL(base.origin);
+    endpoint.pathname = `${basePath}/v1/check/${encodeURIComponent(depositor)}`;
+    endpoint.searchParams.set('only', 'sanctions');
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.cfg.sanctionsApiKey) headers.Authorization = `Bearer ${this.cfg.sanctionsApiKey}`;
     const res = await fetch(
-      `${this.cfg.sanctionsApiUrl}/v1/check/${encodeURIComponent(depositor)}?only=sanctions`,
+      endpoint.toString(),
       { headers, signal: AbortSignal.timeout(SANCTIONS_API_TIMEOUT_MS) },
     );
     if (!res.ok) throw new Error(`sanctions API returned HTTP ${res.status}`);

@@ -11,10 +11,14 @@ const zAddress = z.string().transform((v, ctx) => {
   }
 });
 const zHex = z.string().regex(/^0x[0-9a-fA-F]{64}$/, 'expected a 32-byte hex private key');
-const zHttpUrl = z
-  .string()
-  .url()
-  .refine((v) => v.startsWith('https://') || v.startsWith('http://'), 'expected an http(s) URL');
+const zHttpsUrl = z.string().refine((v) => {
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}, 'expected an https:// URL without credentials');
 
 export type Role = 'indexer' | 'asp' | 'relayer' | 'api';
 
@@ -45,7 +49,7 @@ const schema = z.object({
   ASP_BLOCKLIST: z.string().default(''),
   ASP_POLICY_VERSION: z.string().default('1'),
   SANCTIONS_ORACLE: zAddress.optional(),
-  SANCTIONS_API_URL: zHttpUrl.optional(),
+  SANCTIONS_API_URL: zHttpsUrl.optional(),
   SANCTIONS_API_KEY: z.string().optional(),
   POSTMAN_PRIVATE_KEY: zHex.optional(),
   PINATA_JWT: z.string().optional(),
